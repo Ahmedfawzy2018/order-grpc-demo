@@ -1,0 +1,14 @@
+# Keep the build context small and reproducible.
+.git
+.github
+.idea
+.vscode
+*.md
+Makefile
+docker-compose.yml
+Dockerfile
+.dockerignore
+bin/
+*.test
+*.out
+coverage.*
