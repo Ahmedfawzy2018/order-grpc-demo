@@ -45,6 +45,8 @@ func (g *Gateway) Routes() http.Handler {
 	mux.HandleFunc("POST /orders", g.handleCreateOrder)
 	mux.HandleFunc("GET /orders/{id}", g.handleGetOrder)
 	mux.HandleFunc("GET /inventory/{product_id}", g.handleCheckStock)
+	mux.HandleFunc("GET /healthz", g.handleHealth)
+	mux.HandleFunc("GET /readyz", g.handleHealth)
 	return mux
 }
 
@@ -125,6 +127,10 @@ func (g *Gateway) handleGetOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, toOrderResponse(resp.GetOrder()))
+}
+
+func (g *Gateway) handleHealth(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func (g *Gateway) handleCheckStock(w http.ResponseWriter, r *http.Request) {

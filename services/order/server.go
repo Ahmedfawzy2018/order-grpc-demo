@@ -13,6 +13,7 @@ import (
 
 	inventoryv1 "github.com/Ahmedfawzy2018/order-grpc-demo/gen/inventory/v1"
 	orderv1 "github.com/Ahmedfawzy2018/order-grpc-demo/gen/order/v1"
+	"github.com/Ahmedfawzy2018/order-grpc-demo/internal/mw"
 )
 
 // defaultReserveTimeout bounds the order→inventory Reserve call so a slow or
@@ -62,6 +63,8 @@ func (s *Server) CreateOrder(ctx context.Context, req *orderv1.CreateOrderReques
 		return nil, status.Errorf(codes.InvalidArgument, "quantity must be positive, got %d", req.GetQuantity())
 	}
 
+	log := mw.LoggerOr(ctx, s.log)
+
 	// Derive a child context with our own deadline while still honoring any
 	// deadline/cancellation already carried by the incoming request.
 	rctx, cancel := context.WithTimeout(ctx, s.reserveTimeout)
@@ -72,7 +75,7 @@ func (s *Server) CreateOrder(ctx context.Context, req *orderv1.CreateOrderReques
 		Quantity:  req.GetQuantity(),
 	}); err != nil {
 		st := status.Convert(err)
-		s.log.Warn("stock reservation failed; order not created",
+		log.Warn("stock reservation failed; order not created",
 			"product_id", req.GetProductId(),
 			"quantity", req.GetQuantity(),
 			"code", st.Code().String(),
@@ -92,7 +95,7 @@ func (s *Server) CreateOrder(ctx context.Context, req *orderv1.CreateOrderReques
 	s.orders[order.GetId()] = order
 	s.mu.Unlock()
 
-	s.log.Info("order created",
+	log.Info("order created",
 		"order_id", order.GetId(),
 		"product_id", order.GetProductId(),
 		"quantity", order.GetQuantity(),

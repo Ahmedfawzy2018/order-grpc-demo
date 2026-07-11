@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	inventoryv1 "github.com/Ahmedfawzy2018/order-grpc-demo/gen/inventory/v1"
+	"github.com/Ahmedfawzy2018/order-grpc-demo/internal/mw"
 )
 
 // Server implements the InventoryService gRPC interface backed by an in-memory
@@ -56,7 +57,7 @@ func (s *Server) CheckStock(_ context.Context, req *inventoryv1.CheckStockReques
 // Reserve decrements available stock for a product. It fails with
 // InvalidArgument for bad input and FailedPrecondition when there is not
 // enough stock to satisfy the request.
-func (s *Server) Reserve(_ context.Context, req *inventoryv1.ReserveRequest) (*inventoryv1.ReserveResponse, error) {
+func (s *Server) Reserve(ctx context.Context, req *inventoryv1.ReserveRequest) (*inventoryv1.ReserveResponse, error) {
 	if req.GetProductId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "product_id is required")
 	}
@@ -64,12 +65,14 @@ func (s *Server) Reserve(_ context.Context, req *inventoryv1.ReserveRequest) (*i
 		return nil, status.Errorf(codes.InvalidArgument, "quantity must be positive, got %d", req.GetQuantity())
 	}
 
+	log := mw.LoggerOr(ctx, s.log)
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	available := s.stock[req.GetProductId()]
 	if available < req.GetQuantity() {
-		s.log.Warn("reserve rejected: insufficient stock",
+		log.Warn("reserve rejected: insufficient stock",
 			"product_id", req.GetProductId(),
 			"requested", req.GetQuantity(),
 			"available", available,
@@ -81,7 +84,7 @@ func (s *Server) Reserve(_ context.Context, req *inventoryv1.ReserveRequest) (*i
 
 	remaining := available - req.GetQuantity()
 	s.stock[req.GetProductId()] = remaining
-	s.log.Info("reserved stock",
+	log.Info("reserved stock",
 		"product_id", req.GetProductId(),
 		"quantity", req.GetQuantity(),
 		"remaining", remaining,
@@ -96,7 +99,7 @@ func (s *Server) Reserve(_ context.Context, req *inventoryv1.ReserveRequest) (*i
 // Release returns previously reserved stock for a product, incrementing its
 // available quantity. Releasing to an unknown product creates it — this makes
 // Release a safe undo for a Reserve regardless of seed state.
-func (s *Server) Release(_ context.Context, req *inventoryv1.ReleaseRequest) (*inventoryv1.ReleaseResponse, error) {
+func (s *Server) Release(ctx context.Context, req *inventoryv1.ReleaseRequest) (*inventoryv1.ReleaseResponse, error) {
 	if req.GetProductId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "product_id is required")
 	}
@@ -109,7 +112,7 @@ func (s *Server) Release(_ context.Context, req *inventoryv1.ReleaseRequest) (*i
 	s.stock[req.GetProductId()] = available
 	s.mu.Unlock()
 
-	s.log.Info("released stock",
+	mw.LoggerOr(ctx, s.log).Info("released stock",
 		"product_id", req.GetProductId(),
 		"quantity", req.GetQuantity(),
 		"available", available,
