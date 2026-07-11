@@ -1,0 +1,23 @@
+# Compiled binaries / build output
+/bin/
+*.exe
+*.test
+*.out
+
+# Go workspace / vendor
+/vendor/
+go.work
+go.work.sum
+
+# Coverage
+coverage.out
+coverage.html
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Env files (keep .env.example checked in)
+.env
+.env.local
