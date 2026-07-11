@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package inventory.v1;
+
+option go_package = "github.com/Ahmedfawzy2018/order-grpc-demo/gen/inventory/v1;inventoryv1";
+
+// InventoryService tracks product stock and reserves/releases quantities.
+// Reserve is called by order-service when an order is created; Release
+// returns previously reserved stock (e.g. when an order fails downstream).
+service InventoryService {
+  // CheckStock returns the currently available quantity for a product.
+  rpc CheckStock(CheckStockRequest) returns (CheckStockResponse);
+
+  // Reserve decrements available stock for a product. It fails with
+  // FailedPrecondition if there is insufficient stock, and InvalidArgument
+  // for a non-positive quantity.
+  rpc Reserve(ReserveRequest) returns (ReserveResponse);
+
+  // Release increments available stock back for a product, e.g. to undo a
+  // reservation. It fails with InvalidArgument for a non-positive quantity.
+  rpc Release(ReleaseRequest) returns (ReleaseResponse);
+}
+
+message CheckStockRequest {
+  string product_id = 1;
+}
+
+message CheckStockResponse {
+  string product_id = 1;
+  int32 available = 2;
+}
+
+message ReserveRequest {
+  string product_id = 1;
+  int32 quantity = 2;
+}
+
+message ReserveResponse {
+  string product_id = 1;
+  // Remaining available quantity after the reservation.
+  int32 remaining = 2;
+}
+
+message ReleaseRequest {
+  string product_id = 1;
+  int32 quantity = 2;
+}
+
+message ReleaseResponse {
+  string product_id = 1;
+  // Available quantity after the release.
+  int32 available = 2;
+}

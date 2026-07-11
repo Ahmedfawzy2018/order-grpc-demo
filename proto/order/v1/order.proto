@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package order.v1;
+
+option go_package = "github.com/Ahmedfawzy2018/order-grpc-demo/gen/order/v1;orderv1";
+
+// OrderService creates and retrieves orders. On CreateOrder it reserves stock
+// by calling inventory-service; if the reservation fails the order is not
+// created and the failure is surfaced to the caller.
+service OrderService {
+  // CreateOrder reserves stock and records a new order. It fails with
+  // InvalidArgument for bad input and FailedPrecondition when stock cannot
+  // be reserved.
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+
+  // GetOrder returns an order by id, or NotFound if it does not exist.
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+}
+
+// OrderStatus reflects the lifecycle of an order. For the in-memory version
+// a successfully created order is CONFIRMED (stock reserved).
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_CONFIRMED = 1;
+  ORDER_STATUS_FAILED = 2;
+}
+
+message Order {
+  string id = 1;
+  string product_id = 2;
+  int32 quantity = 3;
+  OrderStatus status = 4;
+}
+
+message CreateOrderRequest {
+  string product_id = 1;
+  int32 quantity = 2;
+}
+
+message CreateOrderResponse {
+  Order order = 1;
+}
+
+message GetOrderRequest {
+  string id = 1;
+}
+
+message GetOrderResponse {
+  Order order = 1;
+}
